@@ -1,5 +1,7 @@
 # Scuba Anywhere – the scuba gear, wherever you are
 
+[![release](https://img.shields.io/github/v/release/nilszh/scuba-anywhere?label=release&color=555)](https://github.com/nilszh/scuba-anywhere/releases/latest) ![GTA VI](https://img.shields.io/badge/GTA%20VI-1.0.2.1-e5243b) [![built for VISE](https://img.shields.io/badge/built%20for-VISE-1f6feb)](https://github.com/letilav0/VISE) ![Luau](https://img.shields.io/badge/Luau-one%20script-555) ![keyboard](https://img.shields.io/badge/keyboard-K%20key-555) [![license](https://img.shields.io/github/license/nilszh/scuba-anywhere?color=555)](https://github.com/nilszh/scuba-anywhere/blob/main/LICENSE)
+
 A VISE Luau script for VODKA. Press one key and you wear the game's own scuba gear, on land, on any boat or on
 the beach. Press it again and your clothes are back.
 
