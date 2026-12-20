@@ -1,4 +1,4 @@
--- Scuba Anywhere: the game's own scuba gear, wherever you are. Version 1.0 (20-12-2026)
+-- Scuba Anywhere: the game's own scuba gear, wherever you are. Version 1.0.1 (20-12-2026)
 -- https://github.com/nilszh/scuba-anywhere - MIT license
 --
 -- Tap the key: puts the scuba gear on or takes it off.
@@ -353,7 +353,8 @@ local function slot_look(char: number, hash: number): { string }?
 	return body
 end
 
-type Job = { who: Who, coll: number, look: string?, hash: number, from: number, until_: number, done: (boolean) -> () }
+type Job = { who: Who, coll: number, look: string?, hash: number, prev: number, from: number, until_: number,
+	done: (boolean) -> () }
 local job: Job? = nil
 
 local AIR_S = 5 -- how often the air is filled up with unlimited air
@@ -375,6 +376,7 @@ local last_ped, last_char = "", 0
 local resync = true -- look at what is worn first: after loading, death, a mission, a character switch
 local settle_until = 0
 local check_put_on = false
+local verify_from, verify_until = 0, 0 -- between these, gear put on by this script is checked: the game may dress the old clothes again
 local tries, tries_at, tries_vehicle = 0, 0, false
 
 local function before(who: Who): number
@@ -405,7 +407,11 @@ local function wear(who: Who, hash: number, look: { string }?, done: (boolean) -
 		return false
 	end
 	local now = vise.time.clock()
-	job = { who = who, coll = c, look = nil, hash = hash, from = now, until_ = now + LOAD_S, done = done }
+	-- The outfit is marked first: marked after dressing, the game may answer by dressing the old clothes again.
+	local prev = outfit(who.char, false)
+	N("PERSCHAR::_SET_ACTIVE_PERSCHAR_OUTFIT_HASH", "u32,u32,b->", who.char, hash, false)
+	last_hash = hash
+	job = { who = who, coll = c, look = nil, hash = hash, prev = prev, from = now, until_ = now + LOAD_S, done = done }
 	return true
 end
 
@@ -426,12 +432,13 @@ local function watch_job(now: number)
 	if exists(j.who.ped) and not hands_off(j.who.ped) then
 		j.look = j.look or N("MISC::_GET_APPEARANCE_OF_OUTFIT_COLLECTION", "i32->h", j.coll)
 		if N("MISC::_HAS_OUTFIT_REQUEST_LOADED", "h->b", j.look) then
-			N("INVENTORY::_APPLY_INVENTORY_ITEM_TO_PED", "h,h,b->b", j.who.ped, j.look, false)
+			local applied = N("INVENTORY::_APPLY_INVENTORY_ITEM_TO_PED", "h,h,b->b", j.who.ped, j.look, false)
 			N("PERSCHAR::_SET_ACTIVE_PERSCHAR_OUTFIT_HASH", "u32,u32,b->", j.who.char, j.hash, false)
 			last_hash = j.hash
 			settle_until = now + SETTLE_S
 			ok = true
-			log(string.format("outfit %08X put on after %.2f s", j.hash, now - j.from))
+			log(string.format("outfit %08X put on after %.2f s%s", j.hash, now - j.from,
+				if applied then "" else ", not applied"))
 		elseif now < j.until_ then
 			return
 		end
@@ -439,6 +446,10 @@ local function watch_job(now: number)
 	end_job()
 	if not ok then
 		log(string.format("outfit %08X did not load", j.hash))
+		if exists(j.who.ped) and outfit(j.who.char, false) == j.hash then
+			N("PERSCHAR::_SET_ACTIVE_PERSCHAR_OUTFIT_HASH", "u32,u32,b->", j.who.char, j.prev, false)
+			last_hash = j.prev
+		end
 	end
 	j.done(ok)
 end
@@ -464,6 +475,7 @@ local function put_on(who: Who, quiet: boolean)
 	local started = wear(who, FULL, slot_look(who.char, FULL), function(ok)
 		if ok then
 			wanted, check_put_on = true, not quiet
+			verify_from, verify_until = vise.time.clock() + 0.2, vise.time.clock() + SETTLE_S + 5
 			set_flags(who.ped, true)
 			if not quiet then
 				fill_air(who)
@@ -492,10 +504,33 @@ local function toggle_gear(who: Who)
 end
 
 local function watch_gear(who: Who, now: number)
-	if job or now < settle_until then
+	if job then
 		return
 	end
 	local hash = outfit(who.char, false)
+
+	-- Seen after the gear was taken off once: on the first try the game dresses the old clothes again within a
+	-- quarter of a second and keeps the gear's outfit. A second try holds. Checked at once, so it is hardly seen.
+	if wanted and now >= verify_from and now < verify_until and is_scuba(hash) and hash == last_hash and not wears_gear(who.ped) then
+		if tries < TRIES then
+			tries += 1
+			log(string.format("the game put the old clothes back (%d pieces): gear on again", #worn_pieces(who.ped)))
+			put_on(who, true)
+		else
+			verify_until = 0
+			wanted = false
+			set_flags(who.ped, false)
+			local back = before(who)
+			N("PERSCHAR::_SET_ACTIVE_PERSCHAR_OUTFIT_HASH", "u32,u32,b->", who.char, back, false)
+			last_hash = back
+			log("the game keeps putting the old clothes back: gear given up")
+			notice(T("gear_fail"), false)
+		end
+		return
+	end
+	if now < settle_until then
+		return
+	end
 
 	if check_put_on then
 		check_put_on = false
@@ -740,4 +775,4 @@ vise.on_unload(function(reason: string)
 	end
 end)
 
-log("loaded 1.0, key " .. key)
+log("loaded 1.0.1, key " .. key)

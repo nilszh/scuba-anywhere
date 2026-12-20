@@ -14,7 +14,7 @@ the beach. Press it again and your clothes are back.
   <a href="https://github.com/nilszh/scuba-anywhere/blob/main/LICENSE"><img alt="License: MIT" src="https://img.shields.io/github/license/nilszh/scuba-anywhere?style=flat-square&color=2b3240&label=license"></a>
 </p>
 
-**Download:** [latest release](https://github.com/nilszh/scuba-anywhere/releases/latest) (`Scuba-Anywhere-v1.0.zip`)
+**Download:** [latest release](https://github.com/nilszh/scuba-anywhere/releases/latest) (`Scuba-Anywhere-v1.0.1.zip`)
 
 **Found a bug?** [Open an issue](https://github.com/nilszh/scuba-anywhere/issues/new/choose).
 
@@ -45,7 +45,7 @@ the beach. Press it again and your clothes are back.
 2. Extract the ZIP into your VODKA folder (the one with `vodka.exe`), so the script ends up at
    `vodka-win64\scripts\scuba-anywhere.luau`. Or copy `scripts\scuba-anywhere.luau` there by hand.
 3. Start the game through VODKA as usual. If it is already running, VISE loads the script by itself.
-4. Check that it loaded. `vodka-win64\vise.log` should contain the line `scuba-anywhere: loaded 1.0, key K`.
+4. Check that it loaded. `vodka-win64\vise.log` should contain the line `scuba-anywhere: loaded 1.0.1, key K`.
 
 ## Usage
 
